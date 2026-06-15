@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "ProjectInfo": {
+      "title": "Project Info",
+      "description": "General information about the project",
+      "type": "object",
+      "properties": {
+        "projectName": { "type": "string" },
+        "packageName": { "type": "string" },
+        "location": { "type": "string" },
+        "contractNumber": { "type": "string" },
+        "bqlda": { "type": "string" },
+        "tvgs": { "type": "string" },
+        "contractor": { "type": "string" },
+        "logoUrl": { "type": "string" }
+      },
+      "required": ["projectName", "packageName", "location"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Information about a project including sharing settings",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["private", "public", "shared"] },
+        "sharedWith": { "type": "array", "items": { "type": "string" } },
+        "projectCode": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "index": { "type": "number" }
+      }
+    },
+    "InspectionRow": {
+      "title": "Inspection Row",
+      "description": "A single row in the main data table",
+      "type": "object",
+      "properties": {
+        "itemCode": { "type": "string" },
+        "zoneCode": { "type": "string" },
+        "docNumber": { "type": "string" },
+        "areaName": { "type": "string" },
+        "inspectionDate": { "type": "string" },
+        "clientRep": { "type": "string" },
+        "tvgsRep": { "type": "string" },
+        "contractorRep": { "type": "string" },
+        "standard": { "type": "string" },
+        "status": { "type": "string", "enum": ["Draft", "Pending", "Approved", "Rejected"] }
+      }
+    },
+    "Mapping": {
+      "title": "Mapping",
+      "description": "Mapping for Item Code or Zone Code",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["item", "zone"] }
+      }
+    },
+    "ChecklistContent": {
+      "title": "Checklist Content",
+      "description": "AI-generated checklist content for an item",
+      "type": "object",
+      "properties": {
+        "itemCode": { "type": "string" },
+        "contents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "task": { "type": "string" },
+              "basis": { "type": "string" },
+              "method": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "GlobalSettings": {
+      "title": "Global Settings",
+      "description": "Global interface settings for the application",
+      "type": "object",
+      "properties": {
+        "logoUrl": { "type": "string" },
+        "backgroundImageUrl": { "type": "string" },
+        "backgroundOpacity": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "/settings/global": {
+      "schema": "GlobalSettings",
+      "description": "Global application settings"
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "General information about a project"
+    },
+    "/projects/{projectId}/packages/{packageId}": {
+      "schema": "Package",
+      "description": "Bidding packages within a project"
+    },
+    "/packages/{packageId}/items/{itemId}": {
+      "schema": "ConstructionItem",
+      "description": "Construction items within a package"
+    },
+    "/items/{itemId}/projectInfo": {
+      "schema": "ProjectInfo",
+      "description": "Project-specific info for an item (logo, signers, etc.)"
+    },
+    "/items/{itemId}/data/{rowId}": {
+      "schema": "InspectionRow",
+      "description": "Main inspection data rows for an item"
+    },
+    "/items/{itemId}/mappings/{mappingId}": {
+      "schema": "Mapping",
+      "description": "Item and Zone code mappings for an item"
+    },
+    "/items/{itemId}/checklists/{itemCode}": {
+      "schema": "ChecklistContent",
+      "description": "AI-generated checklist content for an item"
+    }
+  }
+}

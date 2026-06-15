@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: projects/{projectId}
+    // Fields:
+    //   - name: string
+    //   - ownerId: string (required)
+    //   - createdAt: number
+    //   - visibility: string ('private', 'public', 'shared')
+    //   - sharedWith: list (emails)
+    //
+    // Collection: projects/{projectId}/packages/{packageId}
+    // Fields:
+    //   - projectId: string
+    //   - ownerId: string (required)
+    //   - name: string
+    //   - createdAt: number
+    //
+    // Collection: projects/{projectId}/packages/{packageId}/items/{itemId}
+    // Fields:
+    //   - packageId: string
+    //   - ownerId: string (required)
+    //   - name: string
+    //   - createdAt: number
+    //
+    // Subcollections under items/{itemId}:
+    //   - projectInfo/main: ProjectInfo object
+    //   - data/{rowId}: InspectionRow object
+    //   - mappings/{mappingId}: Mapping object
+    //   - checklists/{itemCode}: ChecklistContent object
+    //
+    // All documents MUST contain an 'ownerId' field matching the creator's UID.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.ownerId;
+    }
+
+    function isNewDocOwner() {
+      return isAuthenticated() && request.auth.uid == request.resource.data.ownerId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (
+          (request.auth.token.email.lower() == "tin.lehoang5912@gmail.com") ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+        );
+    }
+
+    function canAccessProject(projectId) {
+      let project = get(/databases/$(database)/documents/projects/$(projectId)).data;
+      return isAuthenticated() && 
+        (
+          project.ownerId == request.auth.uid ||
+          project.visibility == 'public' ||
+          (project.visibility == 'shared' && 
+           'sharedWith' in project && 
+           project.sharedWith is list && 
+           (request.auth.token.email.lower() in project.sharedWith || request.auth.token.email in project.sharedWith)) ||
+          isAdmin()
+        );
+    }
+
+    function isProjectOwner(projectId) {
+      return isAuthenticated() && 
+        (
+          (exists(/databases/$(database)/documents/projects/$(projectId)) && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /projects/{projectId} {
+      allow read: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid || 
+        resource.data.visibility == 'public' ||
+        (resource.data.visibility == 'shared' && 
+         'sharedWith' in resource.data && 
+         resource.data.sharedWith is list && 
+         (request.auth.token.email.lower() in resource.data.sharedWith || request.auth.token.email in resource.data.sharedWith)) ||
+        isAdmin()
+      );
+      // Special rule for finding projects by code
+      allow list: if isAuthenticated() && 
+        resource.data.projectCode != null && 
+        request.query.limit == 1;
+
+      allow create: if isNewDocOwner();
+      allow update: if (isDocOwner() || isAdmin()) || 
+                     (isAuthenticated() && 
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sharedWith', 'visibility']) &&
+                      resource.data.projectCode != null); 
+      allow delete: if (isDocOwner() || isAdmin());
+
+      match /{allSubcollections=**} {
+        allow read: if canAccessProject(projectId);
+        allow write: if isProjectOwner(projectId);
+      }
+    }
+
+    // Collection Group Rules for Inheritance/Library
+    match /{path=**}/mappings/{mappingId} {
+      allow read: if isDocOwner() || isAdmin();
+    }
+    match /{path=**}/checklists/{checklistId} {
+      allow read: if isDocOwner() || isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    match /test/connection {
+      allow read: if isAuthenticated();
+    }
+
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+  }
+}

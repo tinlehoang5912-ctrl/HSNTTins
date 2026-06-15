@@ -1,0 +1,110 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Tinos", serif;
+  
+  --color-primary: #1a4a8e;
+  --color-primary-dark: #143a70;
+  --color-accent: #e31b23;
+  --color-accent-dark: #c1171e;
+  --color-brand-bg: #f0f7ff;
+}
+
+@layer base {
+  body {
+    @apply font-sans text-gray-900 antialiased;
+  }
+  
+  input, select, textarea, button {
+    @apply font-sans;
+  }
+
+  @page {
+    size: A4;
+    margin: 15mm 15mm 15mm 25mm; /* Top, Right, Bottom, Left */
+  }
+
+  .print-container {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 20mm 15mm 20mm 25mm;
+    margin: 20px auto;
+    background: white;
+    box-shadow: 0 0 20px rgba(0,0,0,0.15);
+    font-family: "Times New Roman", "Tinos", serif;
+    box-sizing: border-box;
+    color: black !important;
+  }
+
+  .print-landscape {
+    width: 297mm !important;
+    min-height: 210mm !important;
+    padding: 15mm 15mm 15mm 15mm !important;
+  }
+
+  @media print {
+    * {
+      color: black !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .no-print {
+      display: none !important;
+    }
+    .break-after-page {
+      page-break-after: always;
+    }
+    .break-before-page {
+      page-break-before: always;
+    }
+    body {
+      background: white !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      font-family: "Times New Roman", "Tinos", serif !important;
+    }
+    .print-container {
+      width: 100%;
+      min-height: initial;
+      margin: 0 !important;
+      box-shadow: none !important;
+      page-break-after: always;
+    }
+    .print-container:last-child {
+      page-break-after: auto;
+    }
+    .print-landscape {
+      width: 100% !important;
+      height: auto !important;
+      page: landscape-page !important;
+    }
+    table {
+      @apply border-collapse w-full;
+    }
+    th, td {
+      @apply border border-black p-1;
+    }
+  }
+
+  @page landscape-page {
+    size: A4 landscape;
+    margin: 10mm 15mm 10mm 15mm;
+  }
+}
+
+/* Custom scrollbar for data table */
+.overflow-x-auto::-webkit-scrollbar {
+  height: 8px;
+}
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
